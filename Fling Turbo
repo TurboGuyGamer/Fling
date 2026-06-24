@@ -1,8 +1,14 @@
-local ScreenGui = Instance.new("ScreenGui") -- Missing variable ko add kiya taaki error na aaye
-local Frame = Instance.new("Frame") -- 'Local' ko 'local' kiya syntax standard ke liye
+local ScreenGui = Instance.new("ScreenGui")
+local Frame = Instance.new("Frame")
 local Frame_2 = Instance.new("Frame")
 local TextLabel = Instance.new("TextLabel")
 local TextButton = Instance.new("TextButton")
+
+-- Upgraded UI Elements (Corners & Minimize Button)
+local UICorner_Frame = Instance.new("UICorner")
+local UICorner_Header = Instance.new("UICorner")
+local UICorner_Button = Instance.new("UICorner")
+local MinimizeButton = Instance.new("TextButton")
 
 --Properties:
 
@@ -12,17 +18,26 @@ ScreenGui.ResetOnSpawn = false
 print("sub to DuplexScripts")
 
 Frame.Parent = ScreenGui
-Frame.BackgroundColor3 = Color3.fromRGB(13, 13, 25) -- Dark Blue/Black Background
+Frame.BackgroundColor3 = Color3.fromRGB(13, 13, 25)
 Frame.BorderColor3 = Color3.fromRGB(0, 0, 0)
 Frame.BorderSizePixel = 0
 Frame.Position = UDim2.new(0.388539821, 0, 0.427821517, 0)
 Frame.Size = UDim2.new(0, 158, 0, 110)
+Frame.ClipsDescendants = true -- Zaruri hai taaki corners clean dikhein aur minimize sahi se ho
+
+-- Frame Curves
+UICorner_Frame.CornerRadius = UDim.new(0, 8)
+UICorner_Frame.Parent = Frame
 
 Frame_2.Parent = Frame
-Frame_2.BackgroundColor3 = Color3.fromRGB(36, 22, 69) -- Deep Purple Header
+Frame_2.BackgroundColor3 = Color3.fromRGB(36, 22, 69)
 Frame_2.BorderColor3 = Color3.fromRGB(0, 0, 0)
 Frame_2.BorderSizePixel = 0
 Frame_2.Size = UDim2.new(0, 158, 0, 25)
+
+-- Header Curves
+UICorner_Header.CornerRadius = UDim.new(0, 8)
+UICorner_Header.Parent = Frame_2
 
 TextLabel.Parent = Frame_2
 TextLabel.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -31,21 +46,94 @@ TextLabel.BorderColor3 = Color3.fromRGB(0, 0, 0)
 TextLabel.BorderSizePixel = 0
 TextLabel.Position = UDim2.new(0.112792775, 0, -0.0151660154, 0)
 TextLabel.Size = UDim2.new(0, 121, 0, 26)
-TextLabel.Font = Enum.Font.GothamBold -- Modern Futuristic Font
-TextLabel.Text = "Turbo Hub" -- Name updated
-TextLabel.TextColor3 = Color3.fromRGB(0, 255, 255) -- Neon Cyan Text
-TextLabel.TextSize = 20.000 -- Size adjusted to fit perfectly
+TextLabel.Font = Enum.Font.GothamBold
+TextLabel.Text = "Turbo Hub"
+TextLabel.TextColor3 = Color3.fromRGB(0, 255, 255)
+TextLabel.TextSize = 20.000
+
+-- Minimize/Toggle Button ("-")
+MinimizeButton.Parent = Frame_2
+MinimizeButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeButton.BackgroundTransparency = 1.000
+MinimizeButton.Position = UDim2.new(0.85, 0, 0, 0)
+MinimizeButton.Size = UDim2.new(0, 20, 0, 25)
+MinimizeButton.Font = Enum.Font.GothamBold
+MinimizeButton.Text = "-"
+MinimizeButton.TextColor3 = Color3.fromRGB(0, 255, 255)
+MinimizeButton.TextSize = 20.000
 
 TextButton.Parent = Frame
-TextButton.BackgroundColor3 = Color3.fromRGB(24, 15, 48) -- Dark Purple Button
-TextButton.BorderColor3 = Color3.fromRGB(0, 255, 255) -- Cyan Border
-TextButton.BorderSizePixel = 1 -- Border visible kiya sleek look ke liye
+TextButton.BackgroundColor3 = Color3.fromRGB(24, 15, 48)
+TextButton.BorderColor3 = Color3.fromRGB(0, 255, 255)
+TextButton.BorderSizePixel = 1
 TextButton.Position = UDim2.new(0.113924049, 0, 0.418181807, 0)
 TextButton.Size = UDim2.new(0, 121, 0, 37)
 TextButton.Font = Enum.Font.GothamBold
 TextButton.Text = "OFF"
-TextButton.TextColor3 = Color3.fromRGB(255, 255, 255) -- Clean White Text
-TextButton.TextSize = 18.000    
+TextButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+TextButton.TextSize = 18.000
+
+-- Button Curves
+UICorner_Button.CornerRadius = UDim.new(0, 6)
+UICorner_Button.Parent = TextButton
+
+----------------------------------------------------------------
+-- SYSTEM FUNCTIONS (Movable & Toggle Features)
+----------------------------------------------------------------
+
+-- 1. Minimize/Maximize Logic
+local isMinimized = false
+MinimizeButton.MouseButton1Click:Connect(function()
+	isMinimized = not isMinimized
+	if isMinimized then
+		Frame.Size = UDim2.new(0, 158, 0, 25) -- Sirf Header dikhega
+		TextButton.Visible = false
+		MinimizeButton.Text = "+"
+	else
+		Frame.Size = UDim2.new(0, 158, 0, 110) -- Original size wapas
+		TextButton.Visible = true
+		MinimizeButton.Text = "-"
+	end
+end)
+
+-- 2. Smooth Dragging/Movable UI Script
+local UserInputService = game:GetService("UserInputService")
+local dragging
+local dragInput
+local dragStart
+local startPos
+
+local function update(input)
+	local delta = input.Position - dragStart
+	Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+Frame_2.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = Frame.Position
+		
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+Frame_2.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
+
   
 
 local function IIMAWH_fake_script() -- TextButton.LocalScript 
